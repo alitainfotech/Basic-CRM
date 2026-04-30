@@ -1,0 +1,68 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build outputs
+dist/
+.next/
+out/
+build/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Logs
+*.log
+npm-debug.log*
+
+
+.claude
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Prisma
+generated/
+
+# Docker volumes
+postgres_data/
+
+frontend/node_modules/
+frontend/dist/
+frontend/.next/
+frontend/out/
+frontend/build/
+frontend/.env
+frontend/.env.local
+frontend/.env.*.local
+frontend/*.log
+frontend/npm-debug.log*
+frontend/.DS_Store
+frontend.Thumbs.db
+frontend/.vscode/
+frontend/.idea/
+frontend/package-lock.json
+
+backend/node_modules/
+backend/dist/
+backend/.next/
+backend/out/
+backend/build/
+backend/.env
+backend/.env.local
+backend/.env.*.local
+backend/*.log
+backend/npm-debug.log*
+backend/.DS_Store
+backend.Thumbs.db
+backend/.vscode/
+backend/.idea/
+backend/package-lock.json

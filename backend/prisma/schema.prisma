@@ -1,0 +1,251 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Enums ───────────────────────────────────────────────────────────────────
+
+enum Role {
+  ADMIN
+  MANAGER
+  SALES
+  ACCOUNTANT
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  QUALIFIED
+  CONVERTED
+  LOST
+}
+
+enum InvoiceStatus {
+  DRAFT
+  PENDING
+  PAID
+  FAILED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+}
+
+// ─── User ────────────────────────────────────────────────────────────────────
+
+model User {
+  id             String    @id @default(uuid())
+  email          String    @unique
+  password       String
+  firstName      String
+  lastName       String
+  role           Role      @default(SALES)
+  isActive       Boolean   @default(true)
+  refreshToken   String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  assignedLeads  Lead[]    @relation("AssignedLeads")
+  createdLeads   Lead[]    @relation("CreatedLeads")
+  activities     Activity[]
+  invoices       Invoice[]
+
+  @@map("users")
+}
+
+// ─── Customer ────────────────────────────────────────────────────────────────
+
+model Customer {
+  id          String    @id @default(uuid())
+  firstName   String
+  lastName    String
+  email       String    @unique
+  phone       String?
+  company     String?
+  address     String?
+  city        String?
+  country     String?
+  tags        String[]
+  notes       String?
+  stripeId    String?   @unique
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  leads       Lead[]
+  invoices    Invoice[]
+  activities  Activity[]
+
+  @@map("customers")
+}
+
+// ─── Lead ────────────────────────────────────────────────────────────────────
+
+model Lead {
+  id           String      @id @default(uuid())
+  title        String
+  firstName    String
+  lastName     String
+  email        String
+  phone        String?
+  company      String?
+  source       String?
+  status       LeadStatus  @default(NEW)
+  value        Float?
+  notes        String?
+
+  customerId   String?
+  customer     Customer?   @relation(fields: [customerId], references: [id])
+
+  assignedToId String?
+  assignedTo   User?       @relation("AssignedLeads", fields: [assignedToId], references: [id])
+
+  createdById  String?
+  createdBy    User?       @relation("CreatedLeads", fields: [createdById], references: [id])
+
+  activities   Activity[]
+  convertedAt  DateTime?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@map("leads")
+}
+
+// ─── Product ─────────────────────────────────────────────────────────────────
+
+model Product {
+  id          String    @id @default(uuid())
+  name        String
+  description String?
+  sku         String?   @unique
+  price       Float
+  taxRate     Float     @default(0)
+  stock       Int       @default(0)
+  unit        String    @default("unit")
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  invoiceItems InvoiceItem[]
+
+  @@map("products")
+}
+
+// ─── Invoice ─────────────────────────────────────────────────────────────────
+
+model Invoice {
+  id              String        @id @default(uuid())
+  invoiceNumber   String        @unique
+  status          InvoiceStatus @default(DRAFT)
+
+  customerId      String
+  customer        Customer      @relation(fields: [customerId], references: [id])
+
+  issuedById      String?
+  issuedBy        User?         @relation(fields: [issuedById], references: [id])
+
+  items           InvoiceItem[]
+  payments        Payment[]
+
+  subtotal        Float
+  taxAmount       Float         @default(0)
+  discountAmount  Float         @default(0)
+  total           Float
+
+  dueDate         DateTime?
+  paidAt          DateTime?
+  notes           String?
+  stripePaymentIntentId String?
+
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@map("invoices")
+}
+
+model InvoiceItem {
+  id          String   @id @default(uuid())
+  invoiceId   String
+  invoice     Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  productId   String?
+  product     Product? @relation(fields: [productId], references: [id])
+
+  description String
+  quantity    Float
+  unitPrice   Float
+  taxRate     Float    @default(0)
+  total       Float
+
+  @@map("invoice_items")
+}
+
+// ─── Payment ─────────────────────────────────────────────────────────────────
+
+model Payment {
+  id                    String        @id @default(uuid())
+  invoiceId             String
+  invoice               Invoice       @relation(fields: [invoiceId], references: [id])
+
+  amount                Float
+  currency              String        @default("usd")
+  status                PaymentStatus @default(PENDING)
+  stripePaymentIntentId String?       @unique
+  stripeChargeId        String?
+  receiptUrl            String?
+  failureReason         String?
+
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+
+  receipt               Receipt?
+
+  @@map("payments")
+}
+
+// ─── Receipt ─────────────────────────────────────────────────────────────────
+
+model Receipt {
+  id            String   @id @default(uuid())
+  paymentId     String   @unique
+  payment       Payment  @relation(fields: [paymentId], references: [id])
+
+  receiptNumber String   @unique
+  amount        Float
+  currency      String
+  pdfUrl        String?
+
+  createdAt     DateTime @default(now())
+
+  @@map("receipts")
+}
+
+// ─── Activity ────────────────────────────────────────────────────────────────
+
+model Activity {
+  id          String    @id @default(uuid())
+  type        String
+  description String
+  metadata    Json?
+
+  userId      String?
+  user        User?     @relation(fields: [userId], references: [id])
+
+  leadId      String?
+  lead        Lead?     @relation(fields: [leadId], references: [id])
+
+  customerId  String?
+  customer    Customer? @relation(fields: [customerId], references: [id])
+
+  createdAt   DateTime  @default(now())
+
+  @@map("activities")
+}
