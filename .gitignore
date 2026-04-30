@@ -37,7 +37,6 @@ postgres_data/
 
 frontend/node_modules/
 frontend/dist/
-frontend/.next/
 frontend/out/
 frontend/build/
 frontend/.env
@@ -53,7 +52,6 @@ frontend/package-lock.json
 
 backend/node_modules/
 backend/dist/
-backend/.next/
 backend/out/
 backend/build/
 backend/.env
